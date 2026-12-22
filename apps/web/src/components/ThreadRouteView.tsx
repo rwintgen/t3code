@@ -84,9 +84,12 @@ export function useThreadLoadFailure(
 export function ThreadRouteView({
   target,
   background = false,
+  inactivePane = false,
 }: {
   target: ThreadRouteTarget;
   background?: boolean;
+  /** Fork: a visible split pane that does not have the focus. */
+  inactivePane?: boolean;
 }) {
   const navigate = useNavigate();
   // Matches still name the thread being left while a navigation away from it loads.
@@ -274,7 +277,7 @@ export function ThreadRouteView({
       className="h-svh min-h-0 overflow-hidden overscroll-y-none md:h-dvh"
       inert={background}
     >
-      <BackgroundThreadContext value={background}>
+      <BackgroundThreadContext value={background || inactivePane}>
         <HiddenThreadContext value={background}>{view}</HiddenThreadContext>
       </BackgroundThreadContext>
       {background ? null : redirect}
