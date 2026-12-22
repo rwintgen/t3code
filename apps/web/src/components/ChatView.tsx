@@ -233,7 +233,7 @@ import { copyActiveReference } from "../lib/copyThreadReference";
 import { subscribeSnapShotComposerFocus } from "../lib/desktopSnapShot";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { FileMetadataThreadProvider } from "../hooks/FileMetadataThreadProvider";
-import { useRightPanelSheetLayout } from "../hooks/useRightPanelSheetLayout";
+import { useRightPanelSheetLayout } from "../splitView/narrowPane";
 import { PopoverCreateHandle } from "./ui/popover";
 import {
   selectThreadPanelOpen,
@@ -2254,8 +2254,12 @@ export default function ChatView(props: ChatViewProps) {
     sendInFlightRef,
   });
 
-  const { focusComposer: focusComposerStable, scheduleComposerFocus: scheduleComposerFocusStable } =
+  const { focusComposer, scheduleComposerFocus: scheduleComposerFocusStable } =
     useComposerFocus(composerRef);
+  // Fork: only the focused split pane may take the keyboard.
+  const focusComposerStable = useStableCallback(() => {
+    if (embedded || !backgroundThread) focusComposer();
+  });
   const canInterruptRunningThread =
     canOperateThread && deriveCanInterruptRunningThread(activeThread !== undefined, activeRuntime);
   const onInterrupt = async () => {
@@ -3504,7 +3508,7 @@ export default function ChatView(props: ChatViewProps) {
     copyActiveThreadReferenceStable,
   ]);
 
-  usePasteToFocusComposer(embedded ? null : activeThreadId, composerRef);
+  usePasteToFocusComposer(embedded || backgroundThread ? null : activeThreadId, composerRef);
   // A delegated task is a remote thread's subagent.
   const isSubagentThread =
     activeThread?.lineage.relationshipToParent === "subagent" || delegatedFrom !== null;
