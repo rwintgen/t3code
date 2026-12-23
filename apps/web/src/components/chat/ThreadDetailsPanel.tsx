@@ -26,6 +26,7 @@ import {
   ThreadDetailsUsage,
   type ThreadDetailsUsageInput,
 } from "./ThreadDetailsUsage";
+import { PromptCacheRow } from "../../usageBars/PromptCacheRow";
 import { ThreadDetailsTasks } from "./ThreadDetailsTasks";
 import type { TaskListPlan } from "../../session-logic";
 import { ThreadDetailsItemsMenuItems } from "./ThreadDetailsItemsMenu";
@@ -352,7 +353,12 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
           ) : null,
           context:
             visible.context && props.usage.contextWindow ? (
-              <ThreadDetailsContext usage={props.usage.contextWindow} />
+              <ThreadDetailsContext usage={props.usage.contextWindow}>
+                <PromptCacheRow
+                  usage={props.usage.promptCache}
+                  contextUpdatedAt={props.usage.contextWindow.updatedAt}
+                />
+              </ThreadDetailsContext>
             ) : null,
           machineLoad: visible.machineLoad ? (
             <ThreadDetailsMachineLoad environmentId={props.environmentId} />

@@ -37,9 +37,10 @@ CI=1 run pnpm install --frozen-lockfile --ignore-scripts \
 run pnpm exec effect-tsgo vp check apps/web/src/splitView apps/web/src/usageBars \
   apps/web/src/components/Sidebar.tsx apps/web/src/components/ChatView.tsx \
   apps/web/src/components/ThreadRouteView.tsx \
+  apps/web/src/components/chat/ThreadDetails{Panel,Usage}.tsx \
   apps/web/src/routes/_chat.tsx
 cd apps/web
-run pnpm exec vp test run --project unit src/splitView
+run pnpm exec vp test run --project unit src/splitView src/usageBars
 run pnpm exec vp build --outDir dist-next --emptyOutDir
 
 # The app reloads when index.html changes, so it goes last. Old assets stay until then.
