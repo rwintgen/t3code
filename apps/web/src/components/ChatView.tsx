@@ -4828,6 +4828,7 @@ export default function ChatView(props: ChatViewProps) {
                     model: activeUsageModel,
                     sources: serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES,
                     contextWindow: activeContextWindow,
+                    promptCache: activeThreadLiveTokenUsage,
                   }}
                   taskList={detailsTaskList}
                 />
