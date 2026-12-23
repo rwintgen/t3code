@@ -197,14 +197,14 @@ export function paneRects(layout: SplitLayout): readonly PaneRect[] {
   });
 }
 
-/** The half of the pane a drop at (x, y), in fractions of it, would take. The middle replaces it. */
+/**
+ * The half of the pane a drop at (x, y), in fractions of it, would take. The middle replaces it.
+ * The sides win over their whole height, so a drop on the right never splits top and bottom.
+ */
 export function dropZoneAt(x: number, y: number): DropZone {
-  const edges = [
-    ["left", x],
-    ["right", 1 - x],
-    ["top", y],
-    ["bottom", 1 - y],
-  ] as const;
-  const [zone, distance] = edges.reduce((a, b) => (b[1] < a[1] ? b : a));
-  return distance < 0.3 ? zone : "center";
+  if (x < 0.3) return "left";
+  if (x > 0.7) return "right";
+  if (y < 0.3) return "top";
+  if (y > 0.7) return "bottom";
+  return "center";
 }

@@ -76,6 +76,8 @@ describe("split layout", () => {
   it("splits at the edges and replaces in the middle", () => {
     expect(dropZoneAt(0.05, 0.5)).toBe("left");
     expect(dropZoneAt(0.5, 0.95)).toBe("bottom");
+    // Low on the right is still the right side.
+    expect(dropZoneAt(0.8, 0.95)).toBe("right");
     expect(dropZoneAt(0.5, 0.5)).toBe("center");
   });
 });
