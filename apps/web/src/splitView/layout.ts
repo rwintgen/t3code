@@ -141,14 +141,22 @@ export function placePanes(
   zone: DropZone,
   newId: () => string,
 ): SplitLayout {
+  // A multi-selection often includes the thread already open in the pane under the pointer. It
+  // stays where it is, so the first thread that does move gets the side the user aimed at.
+  const shown = allPanes(layout).find((pane) => pane.id === overId);
+  const moving = targets.filter(
+    (target) => !shown || targetKey(target) !== targetKey(shown.target),
+  );
+  // Replacing the pane would close a thread the user dragged, so the middle opens beside it.
+  const first = zone === "center" && moving.length < targets.length ? "right" : zone;
   let next = layout;
   let over = overId;
-  targets.forEach((target, index) => {
+  moving.forEach((target, index) => {
     next = placePane(
       next,
       target,
       over,
-      index === 0 ? zone : index % 2 ? "bottom" : "right",
+      index === 0 ? first : index % 2 ? "bottom" : "right",
       newId(),
     );
     over = next.activePaneId ?? over;

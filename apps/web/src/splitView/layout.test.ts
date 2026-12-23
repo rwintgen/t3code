@@ -67,6 +67,16 @@ describe("split layout", () => {
     expect(area).toBeCloseTo(1);
   });
 
+  it("opens a selection that includes the open thread on the side it was dropped", () => {
+    const start = syncRoute(EMPTY_LAYOUT, thread("a"));
+    const drop = (keys: string[], zone: "right" | "center") =>
+      shape(placePanes(start, keys.map(thread), "main", zone, ids()));
+    expect(drop(["a", "b"], "right")).toEqual(["a", "b"]);
+    expect(drop(["b", "a"], "right")).toEqual(["a", "b"]);
+    expect(drop(["a", "b"], "center")).toEqual(["a", "b"]);
+    expect(drop(["a"], "right")).toEqual(["a"]);
+  });
+
   it("resizes neighbours within limits", () => {
     const items = [{ size: 1 }, { size: 1 }];
     expect(resizeItems(items, 0, 0.25).map((item) => item.size)).toEqual([1.5, 0.5]);
