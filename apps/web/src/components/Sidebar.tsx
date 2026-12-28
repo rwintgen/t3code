@@ -143,7 +143,7 @@ import {
   useMarkThreadVisited,
   useThreadActions,
 } from "../hooks/useThreadActions";
-import { useHandleNewThread } from "../hooks/useHandleNewThread";
+import { useHandleNewThread, useNewThreadHandler } from "../hooks/useHandleNewThread";
 import { useProjectPin } from "../hooks/useProjectGroupUpdate";
 import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
 import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
@@ -1112,6 +1112,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
   const { handleNewThread } = newThreadContext;
+  const replaceWithNewThread = useNewThreadHandler();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const clearSelection = useThreadSelectionStore((s) => s.clearSelection);
   const toggleThreadSelection = useThreadSelectionStore((s) => s.toggleThread);
@@ -1957,7 +1958,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       });
       if (nextRef) navigateToThread(nextRef);
       else if (shell) {
-        void handleNewThread(
+        void replaceWithNewThread(
           readNewThreadProjectRef(scopeProjectRef(shell.environmentId, shell.projectId)),
         );
       } else void router.navigate({ to: "/" });

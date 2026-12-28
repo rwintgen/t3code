@@ -38,7 +38,8 @@ run pnpm exec effect-tsgo vp check apps/web/src/splitView apps/web/src/usageBars
   apps/web/src/components/Sidebar.tsx apps/web/src/components/ChatView.tsx \
   apps/web/src/components/ThreadRouteView.tsx \
   apps/web/src/components/chat/ThreadDetails{Panel,Usage}.tsx \
-  apps/web/src/routes/_chat.tsx
+  apps/web/src/routes/_chat.tsx apps/web/src/shortcuts/chatRouteCommands.ts \
+  apps/web/src/hooks/use{HandleNewThread,ScratchProject}.ts
 cd apps/web
 run pnpm exec vp test run --project unit src/splitView src/usageBars
 run pnpm exec vp build --outDir dist-next --emptyOutDir

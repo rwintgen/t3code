@@ -20,7 +20,7 @@ import {
   usePrimaryEnvironmentId,
 } from "~/state/environments";
 import { projectEnvironment } from "~/state/projects";
-import { type NewThreadHandler, useNewThreadHandler } from "./useHandleNewThread";
+import { type NewThreadHandler, useNewPaneThreadHandler } from "./useHandleNewThread";
 
 async function reportScratchFailure(error: unknown, title?: string) {
   const m = await getMessages();
@@ -96,7 +96,7 @@ export function useScratchProject() {
   const { environments } = useEnvironments();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const registry = useContext(RegistryContext);
-  const handleNewThread = useNewThreadHandler();
+  const handleNewThread = useNewPaneThreadHandler();
   return createScratchProjectActions({
     environments: () => environments,
     primaryEnvironmentId: () => primaryEnvironmentId,

@@ -2,11 +2,14 @@
 
 An unofficial, personal fork of the T3 Code source code. It is not affiliated with T3 Tools, Inc.
 
-It adds three features. Each lives in its own folder, with small hooks elsewhere. Keep it
+It adds four features. Each lives in its own folder, with small hooks elsewhere. Keep it
 that way, so releases rebase cleanly.
 
 - Drag threads from the sidebar into a tiled view: `apps/web/src/splitView`, hooked into
   `ChatView.tsx`, `ThreadRouteView.tsx` and `routes/_chat.tsx`.
+- New threads from the sidebar button, the shortcuts or the command palette open in a pane right
+  of the current one: `apps/web/src/splitView/newPane.ts`, hooked into `useHandleNewThread.ts`,
+  `useScratchProject.ts`, `chatRouteCommands.ts` and `Sidebar.tsx`.
 - Subscription usage bars at the top of the sidebar: `apps/web/src/usageBars`, hooked into
   `Sidebar.tsx`.
 - Prompt cache countdown under the thread details card's Context window item (off by default:

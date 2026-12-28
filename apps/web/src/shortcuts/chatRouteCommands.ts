@@ -34,6 +34,7 @@ import {
   buildSidebarProjectSnapshots,
   resolveSidebarProjectScopeKeys,
 } from "../sidebarProjectGrouping";
+import { newPaneRouter } from "../splitView/newPane";
 import { readProjects, readThreadShell } from "../state/entities";
 import { defaultProjectFallbackReadyAtom } from "../state/projects";
 import { readPagePanelRef } from "../state/pagePanel";
@@ -54,7 +55,7 @@ const CHAT_ROUTE_ID = "/_chat";
  * the scope is registered once instead of re-registering on every store change.
  */
 export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () => void {
-  const handleNewThread = createNewThreadHandler(router);
+  const handleNewThread = createNewThreadHandler(newPaneRouter(router));
   const scratch = createScratchProjectActions({
     environments: () =>
       [...appAtomRegistry.get(environmentPresentations.presentationsAtom)].map(

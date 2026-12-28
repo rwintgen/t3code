@@ -49,6 +49,7 @@ import { peekT3ProjectFile, readT3ProjectFile } from "../lib/t3ProjectFileDefaul
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentSummaries } from "../state/presentation";
 import { environmentServerConfigsAtom } from "../state/server";
+import { newPaneRouter } from "../splitView/newPane";
 import { resolveThreadRouteTarget } from "../threadRoutes";
 import { legacyProjectCwdPreferenceKey, useUiStateStore } from "../uiStateStore";
 import { getClientSettings, useClientSettings } from "./useSettings";
@@ -94,6 +95,11 @@ function pickExplicitWorkspaceOptions(options: NewThreadWorkspaceOptions | undef
 
 export function useNewThreadHandler() {
   return createNewThreadHandler(useRouter());
+}
+
+/** For the New thread actions: keeps the thread on screen and opens the new one beside it. */
+export function useNewPaneThreadHandler() {
+  return createNewThreadHandler(newPaneRouter(useRouter()));
 }
 
 export type NewThreadHandler = ReturnType<typeof createNewThreadHandler>;
@@ -502,7 +508,7 @@ export function useHandleNewThread() {
       : null,
   );
   const projects = useProjects();
-  const handleNewThread = useNewThreadHandler();
+  const handleNewThread = useNewPaneThreadHandler();
   const groupingSettings = useClientSettings(selectProjectGroupingSettings);
   const defaultProjectRef = resolveDefaultProjectRef(
     projects,

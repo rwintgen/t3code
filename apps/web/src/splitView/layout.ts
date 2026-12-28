@@ -164,6 +164,17 @@ export function placePanes(
   return next;
 }
 
+/** Shows `target` in a new pane right of the active one. A thread already on screen stays put. */
+export function placeBeside(
+  layout: SplitLayout,
+  target: ThreadRouteTarget,
+  newId: string,
+): SplitLayout {
+  const active = activePane(layout);
+  if (!active || findPane(layout, targetKey(target))) return layout;
+  return placePane(layout, target, active.id, "right", newId);
+}
+
 /** Moves the border after item `index` by `delta`, a fraction of the whole. */
 export function resizeItems<T extends { readonly size: number }>(
   items: readonly T[],
