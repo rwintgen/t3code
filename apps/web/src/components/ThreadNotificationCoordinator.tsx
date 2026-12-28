@@ -26,6 +26,7 @@ import { getClientSettings, subscribeClientSettings } from "../hooks/useSettings
 import { resolveThreadOpenRoute } from "../lib/sideChatPane";
 import { isWindowsPlatform } from "../lib/utils";
 import { selectActiveRightPanelSurface, useRightPanelStore } from "../rightPanelStore";
+import { newPaneRouter } from "../splitView/newPane";
 import { environmentSummaries } from "../state/presentation";
 import { environmentShell } from "../state/shell";
 import { environmentThreadShells } from "../state/threads";
@@ -298,7 +299,7 @@ export function startThreadNotifications(
     // A thread watched in its own focused window needs no toast or OS notification.
     if (isThreadPopoutFocused(threadRef)) return;
     const openThread = () =>
-      void router.navigate({
+      void newPaneRouter(router).navigate({
         to: "/$environmentId/$threadId",
         params: resolveThreadOpenRoute(threadRef, thread, false),
       });

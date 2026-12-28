@@ -7,9 +7,12 @@ that way, so releases rebase cleanly.
 
 - Drag threads from the sidebar into a tiled view: `apps/web/src/splitView`, hooked into
   `ChatView.tsx`, `ThreadRouteView.tsx` and `routes/_chat.tsx`.
-- New threads from the sidebar button, the shortcuts or the command palette open in a pane right
-  of the current one: `apps/web/src/splitView/newPane.ts`, hooked into `useHandleNewThread.ts`,
-  `useScratchProject.ts`, `chatRouteCommands.ts` and `Sidebar.tsx`.
+- Opening or creating a thread adds a pane right of the current one, from the sidebar, the
+  shortcuts, the command palette, the recent threads switcher or a notification. Previous/next
+  thread, settle and snooze still replace the current pane: `apps/web/src/splitView/newPane.ts`,
+  hooked into `useHandleNewThread.ts`, `useScratchProject.ts`, `chatRouteCommands.ts`,
+  `Sidebar.tsx`, `CommandPaletteThreadItems.tsx`, `RecentThreadSwitcher.tsx` and
+  `ThreadNotificationCoordinator.tsx`.
 - Subscription usage bars at the top of the sidebar: `apps/web/src/usageBars`, hooked into
   `Sidebar.tsx`.
 - Prompt cache countdown under the thread details card's Context window item (off by default:

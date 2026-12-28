@@ -15,7 +15,7 @@ import {
 } from "@t3tools/shared/paletteSearch";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useAtomValue } from "@effect/atom-react";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import * as Atom from "effect/reactivity/Atom";
 import { MessageSquareIcon } from "lucide-react";
 import { createContext, use, useState } from "react";
@@ -26,6 +26,7 @@ import {
   deriveProviderInstanceEntries,
   type ProviderInstanceEntry,
 } from "../providerInstances";
+import { newPaneRouter } from "../splitView/newPane";
 import { readThreadShell, usePaletteThreadShells } from "../state/entities";
 import { useEnvironments } from "../state/environments";
 import { environmentPresentations } from "../state/presentation";
@@ -227,7 +228,7 @@ export function useCommandPaletteThreadItems(input: {
 }) {
   const { activeThread, threadSearchQuery, hasInteractedWithResults = false } = input;
   const messages = useMessages();
-  const navigate = useNavigate();
+  const router = useRouter();
   const messageSearch = useConnectedThreadSearch(threadSearchQuery);
   const visitThread = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
   // Ranking is relative to when the palette opened, so rows do not reorder as time passes.
@@ -262,7 +263,7 @@ export function useCommandPaletteThreadItems(input: {
         },
       });
     }
-    await navigate({
+    await newPaneRouter(router).navigate({
       to: "/$environmentId/$threadId",
       params: buildThreadRouteParams(scopeThreadRef(thread.environmentId, thread.id)),
     });

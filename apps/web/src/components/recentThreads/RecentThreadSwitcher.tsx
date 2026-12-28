@@ -25,6 +25,7 @@ import { readPagePanelRef } from "../../state/pagePanel";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { registerCommands } from "../../shortcuts/dispatcher";
+import { newPaneRouter } from "../../splitView/newPane";
 import { useQuietThreadShell } from "../../state/entities";
 import { useEnvironmentIdentities, useEnvironmentMachines } from "../../state/environments";
 import { environmentThreadShells } from "../../state/threads";
@@ -117,7 +118,10 @@ function createRecentThreadSwitcher(router: AnyRouter, registry: AtomRegistry.At
   const navigateTo = (key: string) => {
     const ref = parseScopedThreadKey(key);
     if (ref === null) return;
-    void router.navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(ref) });
+    void newPaneRouter(router).navigate({
+      to: "/$environmentId/$threadId",
+      params: buildThreadRouteParams(ref),
+    });
   };
 
   const apply = (result: SwitcherResult, now = view?.now ?? "") => {

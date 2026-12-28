@@ -6,8 +6,8 @@ import { placeBeside } from "./layout";
 import { updateLayout } from "./store";
 
 /**
- * The router as the New thread actions use it: with a thread on screen, the new one opens in a pane
- * right of it instead of replacing it.
+ * The router for actions that open a thread: with one on screen, the other opens in a pane right of
+ * it instead of replacing it. A thread already on screen gets the focus.
  */
 export function newPaneRouter(router: AnyRouter): AnyRouter {
   const navigate = (options: NavigateOptions) => {

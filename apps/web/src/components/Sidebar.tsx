@@ -278,6 +278,7 @@ import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarUsageBars } from "../usageBars/SidebarUsageBars";
+import { newPaneRouter } from "../splitView/newPane";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
   composerDraftHasUserContent,
@@ -1709,26 +1710,35 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     return mapping;
   })();
 
-  const navigateToThread = (threadRef: ScopedThreadRef, state?: HistoryState) => {
+  // Opening a thread adds a pane. Moving through the list passes the plain router, to replace it.
+  const navigateToThread = (
+    threadRef: ScopedThreadRef,
+    state?: HistoryState,
+    via: AnyRouter = newPaneRouter(router),
+  ) => {
     if (useThreadSelectionStore.getState().selectedThreadKeys.size > 0) {
       clearSelection();
     }
     if (isMobile) {
       setOpenMobile(false);
     }
-    return router.navigate({
+    return via.navigate({
       to: "/$environmentId/$threadId",
       params: buildThreadRouteParams(threadRef),
       ...(state ? { state } : {}),
     });
   };
 
-  const navigateToDraft = (draftId: DraftId, state?: HistoryState) => {
+  const navigateToDraft = (
+    draftId: DraftId,
+    state?: HistoryState,
+    via: AnyRouter = newPaneRouter(router),
+  ) => {
     clearSelection();
     if (isMobile) {
       setOpenMobile(false);
     }
-    return router.navigate({
+    return via.navigate({
       to: "/draft/$draftId",
       params: { draftId },
       ...(state ? { state } : {}),
@@ -1956,7 +1966,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           !effectiveSnoozed(thread, { now })
         );
       });
-      if (nextRef) navigateToThread(nextRef);
+      if (nextRef) navigateToThread(nextRef, undefined, router);
       else if (shell) {
         void replaceWithNewThread(
           readNewThreadProjectRef(scopeProjectRef(shell.environmentId, shell.projectId)),
@@ -3679,16 +3689,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             : threadJumpIndexFromCommand(candidate) !== null,
         readContext: () => threadShortcutContext(shortcutPanelRef),
       });
-      const navigateToRowKey = (targetRowKey: string | null) => {
+      const navigateToRowKey = (targetRowKey: string | null, via?: AnyRouter) => {
         if (!targetRowKey) return false;
         const targetDraftId = draftIdByRowKey.get(targetRowKey);
         const targetThread = threadByKey.get(targetRowKey);
         if (targetDraftId === undefined && !targetThread) return false;
         event.preventDefault();
         event.stopPropagation();
-        if (targetDraftId !== undefined) navigateToDraft(targetDraftId);
+        if (targetDraftId !== undefined) navigateToDraft(targetDraftId, undefined, via);
         else if (targetThread)
-          navigateToThread(scopeThreadRef(targetThread.environmentId, targetThread.id));
+          navigateToThread(
+            scopeThreadRef(targetThread.environmentId, targetThread.id),
+            undefined,
+            via,
+          );
         return true;
       };
       // Traversal runs before a focused editor can consume the key. Jumps wait for the
@@ -3704,6 +3718,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             currentThreadId: routeRowKey,
             direction: traversalDirection,
           }),
+          router,
         );
         return;
       }
@@ -3725,6 +3740,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     navigateToThread,
     orderedRowKeys,
     routeRowKey,
+    router,
     shortcutPanelRef,
     threadByKey,
   ]);
