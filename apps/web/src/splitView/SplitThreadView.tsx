@@ -1,6 +1,5 @@
 /* oxlint-disable t3code/no-untranslated-copy, effecttsgo/crypto-random-uuid -- Fork-only code: catalog edits would conflict on every upstream release. */
 import { type NavigateOptions, RouterContextProvider, useRouter } from "@tanstack/react-router";
-import { XIcon } from "lucide-react";
 import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
@@ -17,21 +16,15 @@ import {
 } from "../components/chat/threadContextDrag";
 import type { ThreadContextDropRef } from "../components/chat/threadContextDrop.logic";
 import { ThreadRouteView } from "../components/ThreadRouteView";
-import { Button } from "../components/ui/button";
 import { ComposerHandleContext, useComposerHandleContext } from "../composerHandleContext";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { cn } from "../lib/utils";
 import type { AppRouter } from "../router";
-import {
-  buildDraftThreadRouteParams,
-  buildThreadRouteParams,
-  resolveThreadRouteTarget,
-  type ThreadRouteTarget,
-} from "../threadRoutes";
+import { resolveThreadRouteTarget, type ThreadRouteTarget } from "../threadRoutes";
 import {
   activePane,
   allPanes,
-  closePane,
+  allTabs,
   type DropZone,
   dropZoneAt,
   type PaneRect,
@@ -39,64 +32,53 @@ import {
   placePanes,
   resizeItems,
   retargetPane,
+  selectTab,
   syncRoute,
-  targetKey,
 } from "./layout";
 import { NarrowPaneContext } from "./narrowPane";
+import { openTabFor } from "./newTab";
 import { updateLayout, useSplitViewStore } from "./store";
+import { TabDragGhost, TabStrip } from "./TabStrip";
+import { closeTabAndFollow, followLayout, openTarget } from "./tabActions";
+import { installTabCommands } from "./tabCommands";
+import { useTabDrag } from "./tabDrag";
 
 const percent = (fraction: number) => `${fraction * 100}%`;
 
-function openTarget(router: AppRouter, target: ThreadRouteTarget, replace = false) {
-  void (target.kind === "server"
-    ? router.navigate({
-        to: "/$environmentId/$threadId",
-        params: buildThreadRouteParams(target.threadRef),
-        replace,
-      })
-    : router.navigate({
-        to: "/draft/$draftId",
-        params: buildDraftThreadRouteParams(target.draftId),
-        replace,
-      }));
-}
-
-/** Points the route at the active pane, after a change that moved it. */
-function openActivePane(router: AppRouter) {
-  const { layout } = useSplitViewStore.getState();
-  const active = activePane(layout);
-  if (active && targetKey(active.target) !== layout.routeKey) openTarget(router, active.target);
-}
-
-function closeAndFollow(router: AppRouter, paneId: string) {
-  updateLayout((layout) => closePane(layout, paneId));
-  openActivePane(router);
-}
-
 function focusPane(router: AppRouter, paneId: string) {
-  if (useSplitViewStore.getState().layout.activePaneId === paneId) return;
-  updateLayout((layout) => ({ ...layout, activePaneId: paneId }));
-  openActivePane(router);
+  const { layout } = useSplitViewStore.getState();
+  const pane = allPanes(layout).find((candidate) => candidate.id === paneId);
+  if (!pane || layout.activePaneId === paneId) return;
+  updateLayout((current) => selectTab(current, paneId, pane.target));
+  followLayout(router);
 }
 
 /**
  * The router as one pane uses it. The app has one route, the active pane's. A redirect in another
- * pane changes that pane only, and a thread that is gone closes its pane, not the whole view.
+ * pane changes that pane only, a thread that is gone closes its tab, not the whole view, and a link
+ * from one thread to another opens a tab.
  */
 function createPaneRouter(router: AppRouter, paneId: string): AppRouter {
   const navigate = (options: NavigateOptions) => {
     const { layout } = useSplitViewStore.getState();
-    if (options.replace && allPanes(layout).length > 1) {
-      if (options.to === "/") {
-        closeAndFollow(router, paneId);
-        return Promise.resolve();
-      }
-      const target =
-        typeof options.params === "object" ? resolveThreadRouteTarget(options.params) : null;
-      if (target && layout.activePaneId !== paneId) {
-        updateLayout((current) => retargetPane(current, paneId, target));
-        return Promise.resolve();
-      }
+    const shown = allPanes(layout).find((pane) => pane.id === paneId)?.target;
+    if (!options.replace) {
+      // A new thread that is sent, or handed over, becomes the thread it goes to.
+      if (shown?.kind === "server") openTabFor(options);
+      return router.navigate(options);
+    }
+    if (
+      options.to === "/" &&
+      shown &&
+      closeTabAndFollow(router, paneId, shown, { reopenable: false })
+    ) {
+      return Promise.resolve();
+    }
+    const target =
+      typeof options.params === "object" ? resolveThreadRouteTarget(options.params) : null;
+    if (target && layout.activePaneId !== paneId && allPanes(layout).length > 1) {
+      updateLayout((current) => retargetPane(current, paneId, target));
+      return Promise.resolve();
     }
     return router.navigate(options);
   };
@@ -105,7 +87,7 @@ function createPaneRouter(router: AppRouter, paneId: string): AppRouter {
 
 let started = false;
 
-/** Reopens the saved panes when the app starts on home, before home opens a new draft. */
+/** Reopens the saved tabs when the app starts on home, before home opens a new draft. */
 export function useRestoreSplitView() {
   const router = useRouter();
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- navigates once per app start; a layout effect, so it runs before home's effect opens a draft
@@ -114,13 +96,13 @@ export function useRestoreSplitView() {
     started = true;
     const { layout } = useSplitViewStore.getState();
     const active = activePane(layout);
-    if (router.state.location.pathname === "/" && active && allPanes(layout).length > 1) {
+    if (router.state.location.pathname === "/" && active && allTabs(layout).length > 1) {
       openTarget(router, active.target, true);
     }
   }, [router]);
 }
 
-/** Tiles the open threads. With one pane it renders exactly what upstream does. */
+/** Tiles the open threads. With one tab it renders exactly what upstream does. */
 export function SplitThreadView({
   target,
   background,
@@ -143,10 +125,17 @@ export function SplitThreadView({
       requestAnimationFrame(() => composerRef?.current?.focusAtEnd());
     }
   }, [composerRef, layout, stored]);
+  const router = useRouter();
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the tab shortcuts and a history listener while the view is mounted
+  useEffect(() => {
+    const view = containerRef.current;
+    return view ? installTabCommands(router, view) : undefined;
+  }, [router]);
   const narrow = useMediaQuery("max-md");
   const active = activePane(layout);
   const rects = paneRects(layout);
   const split = rects.length > 1 && !narrow;
+  const tabbed = allTabs(layout).length > 1 && !narrow;
   // Sorted by id: a layout change must restyle panes, since moving a DOM node resets its scroll.
   const shown = split
     ? [...rects].sort((a, b) => (a.pane.id < b.pane.id ? -1 : 1))
@@ -163,11 +152,13 @@ export function SplitThreadView({
           key={rect.pane.id}
           rect={rect}
           split={split}
+          tabbed={tabbed}
           active={rect.pane.id === active?.id}
           background={background}
         />
       ))}
       {split ? <Dividers container={containerRef} /> : null}
+      <TabDragGhost />
     </div>
   );
 }
@@ -175,11 +166,13 @@ export function SplitThreadView({
 function SplitPane({
   rect,
   split,
+  tabbed,
   active,
   background,
 }: {
   readonly rect: PaneRect;
   readonly split: boolean;
+  readonly tabbed: boolean;
   readonly active: boolean;
   readonly background: boolean;
 }) {
@@ -190,9 +183,13 @@ function SplitPane({
   const dragging = useThreadContextDragGhost() !== null;
   const atLeft = rect.left < 0.001;
   const atTop = rect.top < 0.001;
+  const atRight = rect.left + rect.width > 0.999;
+  const dropZone = useTabDrag(({ drag }) =>
+    drag?.drop?.paneId === pane.id && drag.drop.index === undefined ? drag.drop.zone : null,
+  );
   const activate = (target: EventTarget) => {
     if (!split || background) return;
-    if (target instanceof Element && target.closest("[data-split-close]")) return;
+    if (target instanceof Element && target.closest("[data-split-tab]")) return;
     focusPane(router, pane.id);
   };
 
@@ -201,28 +198,16 @@ function SplitPane({
       data-split-pane={pane.id}
       data-split-active={active}
       className={cn(
-        "absolute flex min-h-0 min-w-0 [&>[data-slot=sidebar-inset]]:h-full!",
-        // Layout containment anchors the chat's window-fixed title bar controls to the pane.
-        split && "contain-layout [&_[data-chat-header]]:pr-10",
+        "absolute flex min-h-0 min-w-0 flex-col",
         split && !atLeft && "border-l border-border",
         split && !atTop && "border-t border-border",
       )}
-      style={
-        {
-          left: percent(rect.left),
-          top: percent(rect.top),
-          width: percent(rect.width),
-          height: percent(rect.height),
-          ...(split
-            ? {
-                "--workspace-controls-top": "0px",
-                "--workspace-controls-right": "2.75rem",
-                "--workspace-native-controls-inset": "0px",
-                ...(atLeft && atTop ? {} : { "--workspace-titlebar-content-left": "0.75rem" }),
-              }
-            : {}),
-        } as CSSProperties
-      }
+      style={{
+        left: percent(rect.left),
+        top: percent(rect.top),
+        width: percent(rect.width),
+        height: percent(rect.height),
+      }}
       onPointerDownCapture={(event) => activate(event.target)}
       onFocusCapture={(event) => {
         // Only a focus the user moved by keyboard; panes also restore their own focus on mount.
@@ -231,35 +216,49 @@ function SplitPane({
         }
       }}
     >
-      <RouterContextProvider router={paneRouter}>
-        <NarrowPaneContext value={split}>
-          <ComposerHandleContext value={active ? appComposerRef : null}>
-            <ThreadRouteView target={pane.target} background={background} inactivePane={!active} />
-          </ComposerHandleContext>
-        </NarrowPaneContext>
-      </RouterContextProvider>
-      {split ? (
-        <>
-          <div
-            aria-hidden
-            className={cn(
-              "pointer-events-none absolute inset-x-0 top-0 z-50 h-0.5",
-              active && "bg-primary",
-            )}
-          />
-          <div className="absolute top-0 right-2 z-50 flex h-[var(--workspace-topbar-height)] items-center [-webkit-app-region:no-drag]">
-            <Button
-              data-split-close
-              variant="ghost"
-              size="icon-xs"
-              aria-label="Close pane"
-              onClick={() => closeAndFollow(router, pane.id)}
-            >
-              <XIcon />
-            </Button>
-          </div>
-        </>
+      {tabbed ? (
+        <TabStrip
+          pane={pane}
+          active={active}
+          background={background}
+          atTop={atTop}
+          atLeft={atLeft}
+          atRight={atRight}
+        />
       ) : null}
+      <div
+        data-split-body
+        className={cn(
+          "relative flex min-h-0 min-w-0 flex-1 [&>[data-slot=sidebar-inset]]:h-full!",
+          // Layout containment anchors the chat's window-fixed title bar controls to the pane.
+          tabbed && "contain-layout",
+        )}
+        style={
+          tabbed
+            ? ({
+                // The tabs are the title bar here, so the chat header gives up its part of it.
+                "--workspace-topbar-height": "40px",
+                "--workspace-controls-top": "0px",
+                "--workspace-controls-right": "0.75rem",
+                "--workspace-native-controls-inset": "0px",
+                "--workspace-titlebar-content-left": "0.75rem",
+              } as CSSProperties)
+            : undefined
+        }
+      >
+        <RouterContextProvider router={paneRouter}>
+          <NarrowPaneContext value={split}>
+            <ComposerHandleContext value={active ? appComposerRef : null}>
+              <ThreadRouteView
+                target={pane.target}
+                background={background}
+                inactivePane={!active}
+              />
+            </ComposerHandleContext>
+          </NarrowPaneContext>
+        </RouterContextProvider>
+        {dropZone ? <DropPreview zone={dropZone} /> : null}
+      </div>
       {dragging && !background ? <PaneDropZone paneId={pane.id} /> : null}
     </section>
   );
@@ -273,12 +272,25 @@ const ZONE_CLASS: Record<DropZone, string> = {
   center: "inset-0",
 };
 
-/** Takes sidebar threads dropped above the composer. The composer keeps its own drop. */
+function DropPreview({ zone }: { readonly zone: DropZone }) {
+  return (
+    <div
+      aria-hidden
+      data-split-zone={zone}
+      className={cn(
+        "pointer-events-none absolute z-50 rounded-md border-2 border-primary/70 bg-primary/15",
+        ZONE_CLASS[zone],
+      )}
+    />
+  );
+}
+
+/** Takes sidebar threads dropped on the tabs or above the composer, which keeps its own drop. */
 function PaneDropZone({ paneId }: { readonly paneId: string }) {
   const router = useRouter();
   const ghost = useThreadContextDragGhost();
   const dropRef = useRef<HTMLDivElement>(null);
-  const [area, setArea] = useState<DOMRect | null>(null);
+  const [area, setArea] = useState<{ rect: DOMRect; bodyTop: number } | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the pane above its composer once per drag
   useLayoutEffect(() => {
     const pane = dropRef.current?.closest("[data-split-pane]");
@@ -288,19 +300,27 @@ function PaneDropZone({ paneId }: { readonly paneId: string }) {
       (element) => element !== dropRef.current,
     );
     const bottom = composer?.getBoundingClientRect().top ?? bounds.bottom;
-    setArea(new DOMRect(bounds.x, bounds.y, bounds.width, Math.max(bottom - bounds.y, 0)));
+    setArea({
+      rect: new DOMRect(bounds.x, bounds.y, bounds.width, Math.max(bottom - bounds.y, 0)),
+      bodyTop: pane.querySelector("[data-split-body]")?.getBoundingClientRect().top ?? bounds.y,
+    });
   }, []);
 
   const over =
     ghost !== null &&
     area !== null &&
-    ghost.x >= area.left &&
-    ghost.x < area.right &&
-    ghost.y >= area.top &&
-    ghost.y < area.bottom;
-  const zone = over
-    ? dropZoneAt((ghost.x - area.left) / area.width, (ghost.y - area.top) / area.height)
-    : null;
+    ghost.x >= area.rect.left &&
+    ghost.x < area.rect.right &&
+    ghost.y >= area.rect.top &&
+    ghost.y < area.rect.bottom;
+  const zone = !over
+    ? null
+    : ghost.y < area.bodyTop
+      ? "center"
+      : dropZoneAt(
+          (ghost.x - area.rect.left) / area.rect.width,
+          (ghost.y - area.bodyTop) / (area.rect.bottom - area.bodyTop),
+        );
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes the overlay to the sidebar's thread drop event
   useEffect(() => {
@@ -315,7 +335,7 @@ function PaneDropZone({ paneId }: { readonly paneId: string }) {
       updateLayout((layout) =>
         placePanes(layout, targets, paneId, zone, () => crypto.randomUUID()),
       );
-      openActivePane(router);
+      followLayout(router);
     };
     element.addEventListener(THREAD_CONTEXT_DROP_EVENT, onDrop);
     return () => element.removeEventListener(THREAD_CONTEXT_DROP_EVENT, onDrop);
@@ -327,17 +347,15 @@ function PaneDropZone({ paneId }: { readonly paneId: string }) {
         ref={dropRef}
         {...threadContextDropTargetProps()}
         className="absolute inset-x-0 top-0 z-50"
-        style={{ height: area?.height ?? 0 }}
+        style={{ height: area?.rect.height ?? 0 }}
       />
-      {zone ? (
+      {zone && area ? (
         <div
-          aria-hidden
-          data-split-zone={zone}
-          className={cn(
-            "pointer-events-none absolute z-50 rounded-md border-2 border-primary/70 bg-primary/15",
-            ZONE_CLASS[zone],
-          )}
-        />
+          className="pointer-events-none absolute inset-x-0 bottom-0"
+          style={{ top: area.bodyTop - area.rect.top }}
+        >
+          <DropPreview zone={zone} />
+        </div>
       ) : null}
     </>
   );

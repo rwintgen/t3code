@@ -278,7 +278,8 @@ import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarUsageBars } from "../usageBars/SidebarUsageBars";
-import { newPaneRouter } from "../splitView/newPane";
+import { newTabRouter } from "../splitView/newTab";
+import { closeThreadTab } from "../splitView/tabActions";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
   composerDraftHasUserContent,
@@ -1710,11 +1711,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     return mapping;
   })();
 
-  // Opening a thread adds a pane. Moving through the list passes the plain router, to replace it.
+  // Opening a thread adds a tab. Moving through the list passes the plain router, to replace it.
   const navigateToThread = (
     threadRef: ScopedThreadRef,
     state?: HistoryState,
-    via: AnyRouter = newPaneRouter(router),
+    via: AnyRouter = newTabRouter(router),
   ) => {
     if (useThreadSelectionStore.getState().selectedThreadKeys.size > 0) {
       clearSelection();
@@ -1732,7 +1733,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const navigateToDraft = (
     draftId: DraftId,
     state?: HistoryState,
-    via: AnyRouter = newPaneRouter(router),
+    via: AnyRouter = newTabRouter(router),
   ) => {
     clearSelection();
     if (isMobile) {
@@ -1956,6 +1957,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               : [];
           });
     return () => {
+      // Fork: with other tabs open, a parked thread's tab closes. Send-and-next, which does not
+      // wrap, keeps it.
+      if (wrap && closeThreadTab(router, threadKey)) return;
       // Another client can delete, settle or snooze a candidate while the park is pending.
       const now = new Date().toISOString();
       const nextRef = nextCardRefs.find((ref) => {

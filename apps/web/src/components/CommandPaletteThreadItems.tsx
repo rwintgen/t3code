@@ -26,7 +26,7 @@ import {
   deriveProviderInstanceEntries,
   type ProviderInstanceEntry,
 } from "../providerInstances";
-import { newPaneRouter } from "../splitView/newPane";
+import { newTabRouter } from "../splitView/newTab";
 import { readThreadShell, usePaletteThreadShells } from "../state/entities";
 import { useEnvironments } from "../state/environments";
 import { environmentPresentations } from "../state/presentation";
@@ -263,7 +263,7 @@ export function useCommandPaletteThreadItems(input: {
         },
       });
     }
-    await newPaneRouter(router).navigate({
+    await newTabRouter(router).navigate({
       to: "/$environmentId/$threadId",
       params: buildThreadRouteParams(scopeThreadRef(thread.environmentId, thread.id)),
     });

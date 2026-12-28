@@ -1,11 +1,31 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { EMPTY_LAYOUT, type SplitLayout } from "./layout";
+import { EMPTY_LAYOUT, type Pane, type SplitLayout } from "./layout";
 
-export const useSplitViewStore = create<{ readonly layout: SplitLayout }>()(
+interface SplitViewState {
+  readonly layout: SplitLayout;
+}
+
+/** Panes saved before tabs existed held one thread. */
+export function addMissingTabs({ layout }: SplitViewState): SplitViewState {
+  const withTabs = (pane: Omit<Pane, "tabs"> & Partial<Pane>): Pane => ({
+    ...pane,
+    tabs: pane.tabs ?? [pane.target],
+  });
+  return {
+    layout: {
+      ...layout,
+      columns: layout.columns.map((column) => ({ ...column, panes: column.panes.map(withTabs) })),
+    },
+  };
+}
+
+export const useSplitViewStore = create<SplitViewState>()(
   persist(() => ({ layout: EMPTY_LAYOUT }), {
     name: "t3code:fork:split-view:v1",
+    version: 1,
+    migrate: (state) => addMissingTabs(state as SplitViewState),
     // A new window applies its own route.
     partialize: ({ layout }) => ({ layout: { ...layout, routeKey: null } }),
   }),
