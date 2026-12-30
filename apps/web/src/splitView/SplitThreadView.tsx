@@ -2,6 +2,7 @@
 import { type NavigateOptions, RouterContextProvider, useRouter } from "@tanstack/react-router";
 import {
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   useEffect,
   useLayoutEffect,
@@ -16,7 +17,11 @@ import {
 } from "../components/chat/threadContextDrag";
 import type { ThreadContextDropRef } from "../components/chat/threadContextDrop.logic";
 import { ThreadRouteView } from "../components/ThreadRouteView";
-import { ComposerHandleContext, useComposerHandleContext } from "../composerHandleContext";
+import {
+  ComposerHandleContext,
+  type ComposerHandleRef,
+  useComposerHandleContext,
+} from "../composerHandleContext";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { cn } from "../lib/utils";
 import type { AppRouter } from "../router";
@@ -51,6 +56,34 @@ function focusPane(router: AppRouter, paneId: string) {
   if (!pane || layout.activePaneId === paneId) return;
   updateLayout((current) => selectTab(current, paneId, pane.target));
   followLayout(router);
+}
+
+const COMPOSER = '[data-testid="composer-editor"]';
+
+/** Tab and Shift+Tab in a prompt go to the next pane's, once the prompt has no use for the key. */
+function focusAdjacentPrompt(
+  event: ReactKeyboardEvent,
+  router: AppRouter,
+  composerRef: ComposerHandleRef | null,
+) {
+  if (event.key !== "Tab" || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+  const from = event.target instanceof Element ? event.target.closest(COMPOSER) : null;
+  const fromId = from?.closest("[data-split-pane]")?.getAttribute("data-split-pane");
+  // Layout order, left to right then down. A prompt that waits on a choice cannot take the focus.
+  const ids = allPanes(useSplitViewStore.getState().layout)
+    .map((pane) => pane.id)
+    .filter((id) =>
+      event.currentTarget.querySelector(
+        `[data-split-pane="${CSS.escape(id)}"] ${COMPOSER}[contenteditable="true"]`,
+      ),
+    );
+  const index = ids.findIndex((id) => id === fromId);
+  if (index === -1 || ids.length < 2) return;
+  event.preventDefault();
+  focusPane(router, ids[(index + (event.shiftKey ? -1 : 1) + ids.length) % ids.length]!);
+  // The handle follows the active pane once React has committed it.
+  requestAnimationFrame(() => composerRef?.current?.focusAtEnd());
 }
 
 /**
@@ -146,6 +179,7 @@ export function SplitThreadView({
       ref={containerRef}
       data-split-view
       className="relative h-svh min-w-0 flex-1 overflow-hidden md:h-dvh"
+      onKeyDown={split ? (event) => focusAdjacentPrompt(event, router, composerRef) : undefined}
     >
       {shown.map((rect) => (
         <SplitPane

@@ -8,7 +8,9 @@ that way, so releases rebase cleanly.
 - Tabs and split panes, as in VS Code: `apps/web/src/splitView`, hooked into `ChatView.tsx`,
   `ThreadRouteView.tsx` and `routes/_chat.tsx`. Each pane has its own row of tabs. Dragging a tab,
   or threads from the sidebar, to a side of a pane splits it; the middle or the row adds a tab.
-  Cmd+W, Ctrl+Tab and Cmd+Shift+T close, cycle and reopen tabs (`tabCommands.ts`).
+  Cmd+W, Ctrl+Tab and Cmd+Shift+T close, cycle and reopen tabs (`tabCommands.ts`). Tab and
+  Shift+Tab in a prompt go to the next and previous pane's prompt, so there the right arrow alone
+  accepts a suggested prompt (`ChatComposer.tsx`).
 - Opening or creating a thread adds a tab, from the sidebar, the shortcuts, the command palette,
   the recent threads switcher, a notification or a link in a chat. Settling or snoozing the open
   thread closes its tab: `newTab.ts` and `tabActions.ts` in the same folder, hooked into

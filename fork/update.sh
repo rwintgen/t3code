@@ -36,7 +36,7 @@ CI=1 run pnpm install --frozen-lockfile --ignore-scripts \
   --filter '@t3tools/web...' --filter '@t3tools/monorepo' --filter './oxlint-plugin-t3code'
 run pnpm exec effect-tsgo vp check apps/web/src/splitView apps/web/src/usageBars \
   apps/web/src/components/Sidebar.tsx apps/web/src/components/ChatView.tsx \
-  apps/web/src/components/ThreadRouteView.tsx \
+  apps/web/src/components/ThreadRouteView.tsx apps/web/src/components/chat/ChatComposer.tsx \
   apps/web/src/components/{CommandPaletteThreadItems,ThreadNotificationCoordinator}.tsx \
   apps/web/src/components/recentThreads/RecentThreadSwitcher.tsx \
   apps/web/src/components/chat/ThreadDetails{Panel,Usage}.tsx \

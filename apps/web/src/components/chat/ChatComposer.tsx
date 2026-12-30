@@ -383,6 +383,7 @@ import {
   usePreparedConnection,
 } from "../../state/session";
 import type { ReviewCommentContext } from "../../reviewCommentContext";
+import { NarrowPaneContext } from "../../splitView/narrowPane";
 import { useComposerRestingTransition } from "./useComposerRestingTransition";
 import {
   ComposerCommandMenuLayer,
@@ -3323,6 +3324,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   };
   const expandMobileComposerStable = useStableCallback(expandMobileComposer);
 
+  const inSplitPane = use(NarrowPaneContext);
   // Escape dismisses the suggestion so Tab moves focus again.
   const { suggestion: promptSuggestion, dismiss: dismissPromptSuggestion } = usePromptSuggestion(
     environmentId,
@@ -3406,7 +3408,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             !event.altKey,
           ...(intent === "next" ? readSendAndNextChord(event) : {}),
         }),
-      promptSuggestion: offeredPromptSuggestion,
+      // In split panes Tab moves to the next pane; the right arrow still accepts.
+      promptSuggestion: inSplitPane && key === "Tab" ? null : offeredPromptSuggestion,
       dismissPromptSuggestion,
     })(key, event, isTaskItem);
   };
@@ -5446,7 +5449,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                         >
                           <span className="pointer-coarse:hidden">
                             <Kbd dir="ltr" variant="outline">
-                              ⇥ Tab
+                              {inSplitPane ? "→" : "⇥ Tab"}
                             </Kbd>
                           </span>
                           <span

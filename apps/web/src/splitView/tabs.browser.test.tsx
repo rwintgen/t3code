@@ -2,7 +2,9 @@
 import appCss from "../index.css?inline";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/orchestrationV2";
 import type * as Context from "effect/Context";
+import * as Stream from "effect/Stream";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -12,6 +14,7 @@ import "~/components/ChatView";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { getRouter } from "~/router";
 import {
+  answerRpc,
   ENVIRONMENT_ID,
   installFakeEnvironment,
   threadWithHistory,
@@ -69,7 +72,14 @@ async function dragTab(id: string, onto: Element, x: number, y: number) {
 
 it("works like an editor's tabs", async () => {
   const threads = ["thread-a", "thread-b", "thread-c"].map((id) => threadWithHistory(id, 1));
-  using _environment = installFakeEnvironment(threads);
+  using _environment = installFakeEnvironment(threads, {
+    settings: { promptSuggestionsEnabled: true },
+  });
+  using _suggestion = answerRpc(ORCHESTRATION_V2_WS_METHODS.subscribePromptSuggestion, () =>
+    Stream.make({ runId: threads[2]!.runs[0]!.id, text: "Run the checks" }).pipe(
+      Stream.concat(Stream.never),
+    ),
+  );
   using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
   updateLayout(() => EMPTY_LAYOUT);
   __setClientSettingsForTests({
@@ -121,6 +131,33 @@ it("works like an editor's tabs", async () => {
   await shows("Cab");
   await dragTab("thread-c", body(), 0.5, 0.9);
   await shows("aB", "C");
+
+  // Tab and Shift+Tab go round the panes' prompts, and typing lands in the one shown as focused.
+  const prompt = (id: string) =>
+    tab(id)
+      .closest("[data-split-pane]")!
+      .querySelector<HTMLElement>('[data-testid="composer-editor"]')!;
+  const focused = (id: string) =>
+    vi.waitFor(() => {
+      expect(document.activeElement).toBe(prompt(id));
+      expect(targetKey(activePane(useSplitViewStore.getState().layout)!.target)).toBe(key(id));
+    });
+  await userEvent.click(prompt("thread-c"));
+  await focused("thread-c");
+  // A suggested prompt leaves Tab alone here, and takes the right arrow.
+  await expect.element(page.getByRole("button", { name: "Use suggested prompt" })).toBeVisible();
+  await userEvent.keyboard("{Tab}");
+  await focused("thread-b");
+  await userEvent.keyboard("hi{Tab}");
+  await focused("thread-c");
+  await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+  await focused("thread-b");
+  expect(prompt("thread-b").textContent).toBe("hi");
+  await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+  await focused("thread-c");
+  expect(prompt("thread-c").textContent).toBe("");
+  await userEvent.keyboard("{ArrowRight}");
+  await vi.waitFor(() => expect(prompt("thread-c").textContent).toBe("Run the checks"));
 
   // Cmd+W closes the focused tab, and its pane with the last one in it.
   await userEvent.keyboard("{Meta>}w{/Meta}");
