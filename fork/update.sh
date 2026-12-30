@@ -37,7 +37,9 @@ CI=1 run pnpm install --frozen-lockfile --ignore-scripts \
 run pnpm exec effect-tsgo vp check apps/web/src/splitView apps/web/src/usageBars \
   apps/web/src/components/Sidebar.tsx apps/web/src/components/ChatView.tsx \
   apps/web/src/components/ThreadRouteView.tsx apps/web/src/components/chat/ChatComposer.tsx \
-  apps/web/src/components/chat/useChatTerminalActions.ts \
+  apps/web/src/components/chat/{useChatTerminalActions,threadOverlayRetention}.ts \
+  apps/web/src/components/chat/{ExpandedImageDialog,ZoomableImage,ImageAnnotationOverlay}.tsx \
+  apps/web/src/components/ui/dialog.tsx \
   apps/web/src/components/{CommandPaletteThreadItems,ThreadNotificationCoordinator}.tsx \
   apps/web/src/components/recentThreads/RecentThreadSwitcher.tsx \
   apps/web/src/components/chat/ThreadDetails{Panel,Usage}.tsx \

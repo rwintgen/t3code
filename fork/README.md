@@ -15,6 +15,10 @@ that way, so releases rebase cleanly.
   `terminalBarState.ts` in the same folder, hooked into `ChatView.tsx` and
   `useChatTerminalActions.ts`. It stays on a thread's terminals when the focus moves or the
   thread's tab closes, and its bottom row switches to another thread's.
+- An image opened from a chat covers its split pane only, with a button for the whole window:
+  `PaneMediaContext` in `narrowPane.ts`, hooked into `ExpandedImageDialog.tsx`,
+  `ZoomableImage.tsx`, `ImageAnnotationOverlay.tsx`, `threadOverlayRetention.ts` and
+  `ui/dialog.tsx`.
 - Opening or creating a thread adds a tab, from the sidebar, the shortcuts, the command palette,
   the recent threads switcher, a notification or a link in a chat. Settling or snoozing the open
   thread closes its tab: `newTab.ts` and `tabActions.ts` in the same folder, hooked into

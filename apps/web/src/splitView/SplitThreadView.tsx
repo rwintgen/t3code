@@ -41,7 +41,7 @@ import {
   syncRoute,
   targetKey,
 } from "./layout";
-import { NarrowPaneContext } from "./narrowPane";
+import { NarrowPaneContext, PaneMediaContext } from "./narrowPane";
 import { openTabFor } from "./newTab";
 import { updateLayout, useSplitViewStore } from "./store";
 import { TabDragGhost, TabStrip } from "./TabStrip";
@@ -78,7 +78,8 @@ function focusAdjacentPrompt(
     .map((pane) => pane.id)
     .filter((id) =>
       event.currentTarget.querySelector(
-        `[data-split-pane="${CSS.escape(id)}"] ${COMPOSER}[contenteditable="true"]`,
+        // Nor can one behind an open image.
+        `[data-split-pane="${CSS.escape(id)}"]:not(:has([data-split-media] > *)) ${COMPOSER}[contenteditable="true"]`,
       ),
     );
   const index = ids.findIndex((id) => id === fromId);
@@ -228,6 +229,7 @@ function SplitPane({
   const router = useRouter();
   const [paneRouter] = useState(() => createPaneRouter(router, pane.id));
   const appComposerRef = useComposerHandleContext();
+  const [mediaFrame, setMediaFrame] = useState<HTMLDivElement | null>(null);
   const dragging = useThreadContextDragGhost() !== null;
   const atLeft = rect.left < 0.001;
   const atTop = rect.top < 0.001;
@@ -297,14 +299,24 @@ function SplitPane({
         <RouterContextProvider router={paneRouter}>
           <NarrowPaneContext value={split}>
             <ComposerHandleContext value={active ? appComposerRef : null}>
-              <ThreadRouteView
-                target={pane.target}
-                background={background}
-                inactivePane={!active}
-              />
+              <PaneMediaContext value={split ? mediaFrame : null}>
+                <ThreadRouteView
+                  target={pane.target}
+                  background={background}
+                  inactivePane={!active}
+                />
+              </PaneMediaContext>
             </ComposerHandleContext>
           </NarrowPaneContext>
         </RouterContextProvider>
+        {split ? (
+          <div
+            ref={setMediaFrame}
+            data-split-media
+            // Containment makes a dialog in here fill the pane, where it would fill the window.
+            className="pointer-events-none absolute inset-0 z-50 contain-layout [container-type:size] [&>*]:pointer-events-auto"
+          />
+        ) : null}
         {dropZone ? <DropPreview zone={dropZone} /> : null}
       </div>
       {dragging && !background ? <PaneDropZone paneId={pane.id} /> : null}

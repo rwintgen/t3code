@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { EMPTY_LAYOUT, type Pane, type SplitLayout } from "./layout";
+import { allPanes, EMPTY_LAYOUT, type Pane, type SplitLayout, targetKey } from "./layout";
 
 interface SplitViewState {
   readonly layout: SplitLayout;
@@ -33,3 +33,9 @@ export const useSplitViewStore = create<SplitViewState>()(
 
 export const updateLayout = (update: (layout: SplitLayout) => SplitLayout) =>
   useSplitViewStore.setState(({ layout }) => ({ layout: update(layout) }));
+
+/** Whether one of several panes shows the thread. One pane shows what the route says. */
+export function isInSplitPane(threadKey: string): boolean {
+  const panes = allPanes(useSplitViewStore.getState().layout);
+  return panes.length > 1 && panes.some((pane) => targetKey(pane.target) === threadKey);
+}

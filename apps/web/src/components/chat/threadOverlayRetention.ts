@@ -4,6 +4,7 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as Atom from "effect/reactivity/Atom";
 
 import { appAtomRegistry } from "../../rpc/atomRegistry";
+import { isInSplitPane } from "../../splitView/store";
 import { isThreadPoppedOut } from "../../threadPopoutStore";
 
 /**
@@ -37,11 +38,12 @@ export function dismissChatOverlays(threadKey: string) {
 
 /**
  * Drops every overlay opened for a thread that is not on screen: `threadKey` is the main
- * window's thread, and a thread in its own window stays on screen whatever the route does.
+ * window's thread, and a thread in its own window or split pane stays on screen whatever the
+ * route does.
  */
 export function retainThreadOverlaysForThread(threadKey: string | null): void {
   const shown = (candidate: string) => {
-    if (candidate === threadKey) return true;
+    if (candidate === threadKey || isInSplitPane(candidate)) return true;
     const threadRef = parseScopedThreadKey(candidate);
     return threadRef !== null && isThreadPoppedOut(threadRef);
   };

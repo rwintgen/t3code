@@ -15,23 +15,27 @@ import {
   windowControlsOverlayHeight,
 } from "../../lib/windowControlsOverlay";
 
+import { observeResize } from "~/lib/observeResize";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 import { AttachmentImage } from "../media/AttachmentImage";
 import { cancelDetachedImage } from "../media/cancelDetachedImage";
 import { isPressMove } from "~/lib/pressPointer";
+import { splitPaneFrame } from "~/splitView/narrowPane";
+import { usePortalContainer } from "../ui/portal-container";
 
 const MAX_ZOOM = 8;
 
 // Subtract the caption strip, matching dialog CSS's --native-titlebar-height.
-function readViewerSize(view: Window) {
+function readViewerSize(view: Window | HTMLElement) {
+  if (!("innerWidth" in view)) return { width: view.clientWidth, height: view.clientHeight };
   return { width: view.innerWidth, height: view.innerHeight - windowControlsOverlayHeight(view) };
 }
 
-const viewerSizes = new WeakMap<Window, ReturnType<typeof readViewerSize>>();
+const viewerSizes = new WeakMap<Window | HTMLElement, ReturnType<typeof readViewerSize>>();
 
 // Cached so an unchanged size keeps its identity: a new one resets the zoom.
-function getViewerSize(view: Window) {
+function getViewerSize(view: Window | HTMLElement) {
   const next = readViewerSize(view);
   const viewerSize = viewerSizes.get(view);
   if (next.width === viewerSize?.width && next.height === viewerSize.height) return viewerSize;
@@ -39,7 +43,8 @@ function getViewerSize(view: Window) {
   return next;
 }
 
-function subscribeViewerSize(view: Window, onChange: () => void) {
+function subscribeViewerSize(view: Window | HTMLElement, onChange: () => void) {
+  if (!("innerWidth" in view)) return observeResize(view, onChange);
   view.addEventListener("resize", onChange);
   // Fullscreen caption-strip changes may not emit resize.
   const stopOverlayListener = onWindowControlsOverlayGeometryChange(onChange, view);
@@ -76,7 +81,9 @@ export function ZoomableImage({
   const viewportRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
   const [naturalSize, setNaturalSize] = useState({ width: 0, height: 0 });
-  const view = useOwnerWindow();
+  const ownerWindow = useOwnerWindow();
+  const paneFrame = splitPaneFrame(usePortalContainer());
+  const view = paneFrame ?? ownerWindow;
   const viewerSize = useSyncExternalStore(
     (onChange) => subscribeViewerSize(view, onChange),
     () => getViewerSize(view),
@@ -108,7 +115,8 @@ export function ZoomableImage({
   // A vector scales without loss, and an SVG without width and height reports a tiny default size.
   const fit = Math.min(
     mimeType === "image/svg+xml" ? Infinity : 1,
-    (viewerSize.width * 0.92 - (viewerSize.width >= 640 ? 96 : 0)) / (naturalSize.width || 1),
+    (viewerSize.width * 0.92 - (viewerSize.width >= 640 || paneFrame ? 96 : 0)) /
+      (naturalSize.width || 1),
     maxHeight / (naturalSize.height || 1),
   );
   const width = naturalSize.width * fit * zoom;

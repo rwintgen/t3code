@@ -1,11 +1,13 @@
-import { memo, useRef, useState, type ReactNode, type KeyboardEvent } from "react";
+import { memo, use, useRef, useState, type ReactNode, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { useGT } from "gt-react";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ImageIcon,
+  Maximize2Icon,
   MessageSquarePlusIcon,
+  Minimize2Icon,
   PencilIcon,
   TextIcon,
   XIcon,
@@ -43,11 +45,15 @@ import { mediaReferenceFileName } from "@t3tools/client-runtime/media-reference"
 import { mediaMimeType, mediaMimeTypeFromExtension } from "@t3tools/shared/mediaPreview";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useOwnerWindow } from "../../lib/ownerWindow";
+import { PaneMediaContext, splitPaneFrame } from "../../splitView/narrowPane";
+import { PortalContainerContext, usePortalContainer } from "../ui/portal-container";
 
 interface ExpandedImageDialogProps {
   preview: ExpandedImagePreview;
   onClose: () => void;
   onAttachFile?: AttachPreviewFile | undefined;
+  /** Moves the preview between its split pane and the whole window. */
+  onToggleFullScreen?: (() => void) | undefined;
 }
 
 function AttachPreviewFileButton(props: {
@@ -133,8 +139,12 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
   preview,
   onClose,
   onAttachFile,
+  onToggleFullScreen,
 }: ExpandedImageDialogProps) {
   const gt = useGT();
+  // In a split pane the preview covers that pane only, and the rest of the app stays usable.
+  const paneFrame = splitPaneFrame(usePortalContainer());
+  const fullScreenLabel = paneFrame ? gt`Open full screen` : gt`Exit full screen`;
   const [imageOffset, setImageOffset] = useState(0);
   const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
   const [accessibilityDetailsSrc, setAccessibilityDetailsSrc] = useState<string | null>(null);
@@ -264,9 +274,22 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
 
   return (
     <Dialog
+      key={paneFrame ? "pane" : "window"}
       open
+      modal={!paneFrame}
       onOpenChange={(open, eventDetails) => {
         if (open) return;
+        const { target } = eventDetails.event;
+        if (
+          paneFrame &&
+          (eventDetails.reason === "focus-out" ||
+            (target instanceof Element &&
+              target !== target.ownerDocument.body &&
+              !paneFrame.contains(target)))
+        ) {
+          eventDetails.cancel();
+          return;
+        }
         // Escape belongs to an open context menu first.
         if (eventDetails.reason === "escape-key" && isContextMenuOpen()) {
           eventDetails.cancel();
@@ -287,7 +310,12 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
         mediaControlsPlacement="inside"
         showCloseButton={false}
         bottomStickOnMobile={false}
-        className="row-start-1 h-full max-h-[92vh] w-[92vw] max-w-[92vw] items-center justify-center overflow-visible [--media-width:92vw] [--media-height:min(calc((100vh-var(--native-titlebar-height,0px))*0.86),calc(100vh-var(--native-titlebar-height,0px)-160px))] sm:[--media-width:calc(92vw-96px)]"
+        className={cn(
+          "row-start-1 h-full items-center justify-center overflow-visible",
+          paneFrame
+            ? "max-h-[92cqh] w-[92cqw] max-w-[92cqw] [--media-width:calc(92cqw-96px)] [--media-height:min(86cqh,calc(100cqh-160px))]"
+            : "max-h-[92vh] w-[92vw] max-w-[92vw] [--media-width:92vw] [--media-height:min(calc((100vh-var(--native-titlebar-height,0px))*0.86),calc(100vh-var(--native-titlebar-height,0px)-160px))] sm:[--media-width:calc(92vw-96px)]",
+        )}
         onKeyDown={onKeyDown}
         initialFocus={closeButtonRef}
         finalFocus={() => returnFocus.target}
@@ -400,6 +428,26 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
                   label={gt`Draw on image`}
                 >
                   <PencilIcon aria-hidden="true" />
+                </SharedTooltipTrigger>
+              ) : null}
+              {onToggleFullScreen ? (
+                <SharedTooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      aria-label={fullScreenLabel}
+                      onClick={onToggleFullScreen}
+                      size="icon"
+                      variant="media-action"
+                    />
+                  }
+                  label={fullScreenLabel}
+                >
+                  {paneFrame ? (
+                    <Maximize2Icon aria-hidden="true" />
+                  ) : (
+                    <Minimize2Icon aria-hidden="true" />
+                  )}
                 </SharedTooltipTrigger>
               ) : null}
               <Button
@@ -520,6 +568,26 @@ registerChatOverlay((shown) => {
   if (current !== null && !shown(current.threadKey)) closeExpandedImagePreview();
 });
 
+/** The preview in its split pane, if the chat has one, until the user asks for the whole window. */
+function PaneImageDialog(props: ExpandedImageDialogProps) {
+  const container = usePortalContainer();
+  const pane = use(PaneMediaContext);
+  const [fullScreen, setFullScreen] = useState(false);
+  // A split pane's right panel is a sheet over the window, which would cover the pane.
+  const [fromSheet] = useState(
+    () => document.activeElement?.closest('[data-slot="sheet-popup"]') != null,
+  );
+  if (pane === null || fromSheet) return <ExpandedImageDialog {...props} />;
+  return (
+    <PortalContainerContext value={fullScreen ? container : pane}>
+      <ExpandedImageDialog
+        {...props}
+        onToggleFullScreen={() => setFullScreen((current) => !current)}
+      />
+    </PortalContainerContext>
+  );
+}
+
 export function ExpandedImageDialogHost({
   threadKey,
   onAttachFile,
@@ -531,7 +599,7 @@ export function ExpandedImageDialogHost({
   if (state?.threadKey !== threadKey) return null;
   const { preview, fromTimeline } = state;
   return (
-    <ExpandedImageDialog
+    <PaneImageDialog
       key={expandedImageKey(preview)}
       preview={preview}
       onClose={closeExpandedImagePreview}
