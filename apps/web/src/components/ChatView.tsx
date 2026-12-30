@@ -234,6 +234,7 @@ import { subscribeSnapShotComposerFocus } from "../lib/desktopSnapShot";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { FileMetadataThreadProvider } from "../hooks/FileMetadataThreadProvider";
 import { useRightPanelSheetLayout } from "../splitView/narrowPane";
+import { SharedTerminalBarContext, useTerminalBar } from "../splitView/terminalBarState";
 import { PopoverCreateHandle } from "./ui/popover";
 import {
   selectThreadPanelOpen,
@@ -1030,6 +1031,9 @@ export default function ChatView(props: ChatViewProps) {
   const terminalUiState = useTerminalUiStateStore((state) =>
     selectThreadTerminalUiState(state.terminalUiStateByThreadKey, routeThreadRef),
   );
+
+  const sharedTerminalBar = use(SharedTerminalBarContext);
+  const terminalBar = useTerminalBar();
 
   const fallbackDraftProjectRef = draftThread
     ? scopeProjectRef(draftThread.environmentId, draftThread.projectId)
@@ -4139,7 +4143,7 @@ export default function ChatView(props: ChatViewProps) {
   ) : null;
   const panelToggleControlProps = {
     terminalAvailable: activeProject !== null,
-    terminalOpen: terminalUiState.terminalOpen,
+    terminalOpen: sharedTerminalBar ? terminalBar.open : terminalUiState.terminalOpen,
     terminalShortcutLabel: shortcutLabelForCommand(keybindings, "terminal.toggle"),
     threadPanelOpen,
     threadPanelPresentation,
@@ -4913,7 +4917,7 @@ export default function ChatView(props: ChatViewProps) {
           </ThreadFindCanvas>
         </div>
 
-        {embedded ? null : (
+        {embedded || sharedTerminalBar ? null : (
           <ChatTerminalDrawers
             activeThreadKey={activeThreadKey}
             activeTerminalOpen={Boolean(terminalUiState.terminalOpen)}

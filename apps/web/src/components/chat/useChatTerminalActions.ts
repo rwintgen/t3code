@@ -16,7 +16,7 @@ import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ProjectScript } from "@t3tools/contracts/project";
 import { projectScriptTerminalInput } from "@t3tools/shared/projectScripts";
-import { type SetStateAction } from "react";
+import { type SetStateAction, use } from "react";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -43,6 +43,7 @@ import {
   focusActivePanelTerminal,
   focusTerminal,
 } from "../../lib/terminalFocus";
+import { SharedTerminalBarContext, toggleTerminalBar } from "../../splitView/terminalBarState";
 import { useTerminalUiStateStore } from "../../terminalUiStateStore";
 import {
   LAST_INVOKED_SCRIPT_BY_PROJECT_KEY,
@@ -123,6 +124,7 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
   const storeNewTerminal = useTerminalUiStateStore((s) => s.newTerminal);
   const storeCloseTerminal = useTerminalUiStateStore((s) => s.closeTerminal);
   const terminalActions = useThreadTerminalActions(activeThreadRef);
+  const sharedTerminalBar = use(SharedTerminalBarContext);
 
   const activeTerminalGroup =
     terminalUiState.terminalGroups.find(
@@ -147,6 +149,9 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
   const setTerminalOpenStable = useStableCallback(setTerminalOpen);
   const toggleTerminalVisibility = () => {
     if (!activeThreadRef) return;
+    const toggled = sharedTerminalBar ? toggleTerminalBar() : null;
+    if (toggled === "hidden") composerRef.current?.focusAtEnd();
+    if (toggled) return;
     const nextOpen = !terminalUiState.terminalOpen;
     if (
       nextOpen &&

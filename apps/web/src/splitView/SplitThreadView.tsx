@@ -39,6 +39,7 @@ import {
   retargetPane,
   selectTab,
   syncRoute,
+  targetKey,
 } from "./layout";
 import { NarrowPaneContext } from "./narrowPane";
 import { openTabFor } from "./newTab";
@@ -47,6 +48,8 @@ import { TabDragGhost, TabStrip } from "./TabStrip";
 import { closeTabAndFollow, followLayout, openTarget } from "./tabActions";
 import { installTabCommands } from "./tabCommands";
 import { useTabDrag } from "./tabDrag";
+import { TerminalBar } from "./TerminalBar";
+import { SharedTerminalBarContext } from "./terminalBarState";
 
 const percent = (fraction: number) => `${fraction * 100}%`;
 
@@ -174,25 +177,36 @@ export function SplitThreadView({
     ? [...rects].sort((a, b) => (a.pane.id < b.pane.id ? -1 : 1))
     : rects.filter((rect) => rect.pane.id === active?.id);
 
+  const visible = [active, ...shown.map((rect) => rect.pane)];
+
   return (
-    <div
-      ref={containerRef}
-      data-split-view
-      className="relative h-svh min-w-0 flex-1 overflow-hidden md:h-dvh"
-      onKeyDown={split ? (event) => focusAdjacentPrompt(event, router, composerRef) : undefined}
-    >
-      {shown.map((rect) => (
-        <SplitPane
-          key={rect.pane.id}
-          rect={rect}
-          split={split}
-          tabbed={tabbed}
-          active={rect.pane.id === active?.id}
-          background={background}
-        />
-      ))}
-      {split ? <Dividers container={containerRef} /> : null}
-      <TabDragGhost />
+    <div className="flex h-svh min-w-0 flex-1 flex-col overflow-hidden md:h-dvh">
+      <div
+        ref={containerRef}
+        data-split-view
+        className="relative min-h-0 flex-1 overflow-hidden"
+        onKeyDown={split ? (event) => focusAdjacentPrompt(event, router, composerRef) : undefined}
+      >
+        <SharedTerminalBarContext value>
+          {shown.map((rect) => (
+            <SplitPane
+              key={rect.pane.id}
+              rect={rect}
+              split={split}
+              tabbed={tabbed}
+              active={rect.pane.id === active?.id}
+              background={background}
+            />
+          ))}
+        </SharedTerminalBarContext>
+        {split ? <Dividers container={containerRef} /> : null}
+        <TabDragGhost />
+      </div>
+      <TerminalBar
+        focused={active?.target}
+        visibleThreadKeys={visible.flatMap((pane) => (pane ? [targetKey(pane.target)] : []))}
+        background={background}
+      />
     </div>
   );
 }

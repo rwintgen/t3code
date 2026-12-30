@@ -28,7 +28,7 @@ import { findTabDrop, useTabDrag } from "./tabDrag";
 
 const DRAG_THRESHOLD_PX = 5;
 
-function useThreadTab(ref: ScopedThreadRef | null) {
+export function useThreadTab(ref: ScopedThreadRef | null) {
   const shell = useQuietThreadShell(ref);
   const live = isThreadRouteSnapshotAuthoritative(
     useEnvironmentShellStatus(ref?.environmentId ?? null),

@@ -2,7 +2,7 @@
 
 An unofficial, personal fork of the T3 Code source code. It is not affiliated with T3 Tools, Inc.
 
-It adds four features. Each lives in its own folder, with small hooks elsewhere. Keep it
+It adds the features below. Each lives in its own folder, with small hooks elsewhere. Keep it
 that way, so releases rebase cleanly.
 
 - Tabs and split panes, as in VS Code: `apps/web/src/splitView`, hooked into `ChatView.tsx`,
@@ -11,6 +11,10 @@ that way, so releases rebase cleanly.
   Cmd+W, Ctrl+Tab and Cmd+Shift+T close, cycle and reopen tabs (`tabCommands.ts`). Tab and
   Shift+Tab in a prompt go to the next and previous pane's prompt, so there the right arrow alone
   accepts a suggested prompt (`ChatComposer.tsx`).
+- One terminal bar under all panes instead of one in each chat: `TerminalBar.tsx` and
+  `terminalBarState.ts` in the same folder, hooked into `ChatView.tsx` and
+  `useChatTerminalActions.ts`. It stays on a thread's terminals when the focus moves or the
+  thread's tab closes, and its bottom row switches to another thread's.
 - Opening or creating a thread adds a tab, from the sidebar, the shortcuts, the command palette,
   the recent threads switcher, a notification or a link in a chat. Settling or snoozing the open
   thread closes its tab: `newTab.ts` and `tabActions.ts` in the same folder, hooked into
